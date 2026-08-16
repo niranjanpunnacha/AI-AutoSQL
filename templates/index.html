@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Voice Chat → MongoDB</title>
+  <style>
+    body { font-family: Arial; background: #f4f6f8; }
+    .chat {
+      width: 520px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+    }
+    .messages {
+      height: 320px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 10px;
+    }
+    .user { text-align: right; color: #2563eb; margin: 6px; }
+    .bot { text-align: left; color: #059669; margin: 6px; }
+    input { width: 70%; padding: 10px; }
+    button { padding: 10px; margin-left: 5px; }
+  </style>
+</head>
+<body>
+
+<div class="chat">
+  <h3>🎤 AI Voice + Chat → MongoDB</h3>
+
+  <div class="messages" id="chat"></div>
+
+  <input id="msg" placeholder="Type or speak naturally...">
+  <button onclick="send()">Send</button>
+  <button onclick="startVoice()">🎤</button>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const recognition = new SpeechRecognition();
+recognition.lang = "en-US";
+
+function startVoice() {
+  recognition.start();
+}
+
+recognition.onresult = function(event) {
+  const text = event.results[0][0].transcript;
+  document.getElementById("msg").value = text;
+  send();
+};
+
+function send() {
+  const msg = document.getElementById("msg").value;
+  if (!msg) return;
+
+  chat.innerHTML += `<div class="user">${msg}</div>`;
+
+  fetch("/chat", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ message: msg })
+  })
+  .then(res => res.json())
+  .then(data => {
+    chat.innerHTML += `<div class="bot">${data.reply}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  });
+
+  document.getElementById("msg").value = "";
+}
+</script>
+
+</body>
+</html>
